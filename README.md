@@ -1,6 +1,6 @@
-# SAP UserBehavior AnomalyDetector
+# Sentinel
 
-Behavioral anomaly detection system for ERP user access logs. Simulates realistic SAP activity, detects suspicious patterns with two complementary ML models, enforces Segregation of Duties (SoD) audit rules, and surfaces everything in an interactive Streamlit dashboard.
+A behavioral anomaly detection system that watches for threats others miss. Simulates realistic SAP activity, detects suspicious patterns with two complementary ML models, enforces Segregation of Duties (SoD) audit rules, and surfaces everything in an interactive Streamlit dashboard.
 
 ---
 

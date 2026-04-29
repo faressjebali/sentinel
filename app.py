@@ -1,5 +1,5 @@
 """
-SAP UserBehavior AnomalyDetector — Streamlit Dashboard
+Sentinel — Streamlit Dashboard
 Launch: streamlit run app.py
 """
 
@@ -26,7 +26,7 @@ LABEL_ORDER = ['Low', 'Medium', 'High', 'Critical']
 # ── Page config ───────────────────────────────────────────────────────────────
 
 st.set_page_config(
-    page_title='SAP Anomaly Detector',
+    page_title='Sentinel',
     page_icon='🔐',
     layout='wide',
     initial_sidebar_state='expanded',
@@ -70,7 +70,7 @@ risk_df, logs_df = load_data()
 
 with st.sidebar:
     st.image('https://upload.wikimedia.org/wikipedia/commons/5/59/SAP_2011_logo.svg', width=80)
-    st.title('SAP AnomalyDetector')
+    st.title('Sentinel')
     st.caption('ERP User Behavior Intelligence')
     st.divider()
 
