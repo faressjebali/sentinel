@@ -71,7 +71,6 @@ risk_df, logs_df = load_data()
 # ── Sidebar ───────────────────────────────────────────────────────────────────
 
 with st.sidebar:
-    st.image('https://upload.wikimedia.org/wikipedia/commons/5/59/SAP_2011_logo.svg', width=80)
     st.title('Sentinel')
     st.caption('ERP User Behavior Intelligence')
     st.divider()
@@ -146,7 +145,7 @@ with tab_overview:
             showlegend=False, margin=dict(t=10, b=10, l=10, r=10), height=300,
             paper_bgcolor='rgba(0,0,0,0)', font_color='white',
         )
-        st.plotly_chart(fig_donut, use_container_width=True)
+        st.plotly_chart(fig_donut, width='stretch')
 
     with col_r:
         st.subheader('Score Components — All Users')
@@ -163,7 +162,7 @@ with tab_overview:
             paper_bgcolor='rgba(0,0,0,0)', plot_bgcolor='rgba(0,0,0,0)',
             font_color='white', yaxis_range=[0, 1],
         )
-        st.plotly_chart(fig_box, use_container_width=True)
+        st.plotly_chart(fig_box, width='stretch')
 
     st.subheader('Score Distribution by Risk Label')
     fig_strip = px.strip(
@@ -178,7 +177,7 @@ with tab_overview:
         paper_bgcolor='rgba(0,0,0,0)', plot_bgcolor='rgba(0,0,0,0)',
         font_color='white',
     )
-    st.plotly_chart(fig_strip, use_container_width=True)
+    st.plotly_chart(fig_strip, width='stretch')
 
 # ═══════════════════════════════════════════════════════════════════════════════
 # TAB 2 — RISK TABLE
@@ -214,13 +213,13 @@ with tab_table:
 
     styled = (
         display.style
-        .applymap(color_risk, subset=['Risk Level'])
-        .applymap(color_score, subset=['Risk Score'])
+        .map(color_risk, subset=['Risk Level'])
+        .map(color_score, subset=['Risk Score'])
         .format({'Risk Score': '{:.1f}', 'IF Score': '{:.3f}',
                  'LSTM Score': '{:.3f}', 'SoD Score': '{:.3f}'})
         .background_gradient(subset=['Risk Score'], cmap='RdYlGn_r', vmin=0, vmax=100)
     )
-    st.dataframe(styled, use_container_width=True, height=520)
+    st.dataframe(styled, width='stretch', height=520)
 
     csv = display.to_csv(index=False).encode()
     st.download_button('⬇ Export CSV', csv, 'risk_scores.csv', 'text/csv')
@@ -277,7 +276,7 @@ with tab_drill:
                 plot_bgcolor='rgba(0,0,0,0)', font_color='white',
                 legend_title='Module',
             )
-            st.plotly_chart(fig_time, use_container_width=True)
+            st.plotly_chart(fig_time, width='stretch')
 
         with col_b:
             st.subheader('Score Breakdown')
@@ -297,7 +296,7 @@ with tab_drill:
                 paper_bgcolor='rgba(0,0,0,0)', plot_bgcolor='rgba(0,0,0,0)',
                 font_color='white', margin=dict(l=0),
             )
-            st.plotly_chart(fig_radar, use_container_width=True)
+            st.plotly_chart(fig_radar, width='stretch')
 
         st.subheader('Hourly Activity Heatmap')
         ulogs['hour']  = ulogs['timestamp'].dt.hour
@@ -316,7 +315,7 @@ with tab_drill:
             plot_bgcolor='rgba(0,0,0,0)', font_color='white',
             xaxis_title='Hour of Day', yaxis_title='',
         )
-        st.plotly_chart(fig_heat, use_container_width=True)
+        st.plotly_chart(fig_heat, width='stretch')
 
         st.subheader('Recent Transactions')
         recent = ulogs.sort_values('timestamp', ascending=False).head(50)[[
@@ -325,7 +324,7 @@ with tab_drill:
         recent['amount'] = recent['amount'].apply(
             lambda x: f'${x:,.0f}' if pd.notna(x) else '—'
         )
-        st.dataframe(recent, use_container_width=True, height=280)
+        st.dataframe(recent, width='stretch', height=280)
 
 # ═══════════════════════════════════════════════════════════════════════════════
 # TAB 4 — SOD VIOLATIONS
@@ -344,8 +343,8 @@ with tab_sod:
         return f'color: {c}; font-weight: 600'
 
     st.dataframe(
-        rules_df.style.applymap(color_sev, subset=['severity']),
-        use_container_width=True, height=350,
+        rules_df.style.map(color_sev, subset=['severity']),
+        width='stretch', height=350,
     )
 
     st.divider()
@@ -401,4 +400,4 @@ with tab_sod:
             plot_bgcolor='rgba(0,0,0,0)', font_color='white',
             showlegend=False, coloraxis_showscale=False,
         )
-        st.plotly_chart(fig_bar, use_container_width=True)
+        st.plotly_chart(fig_bar, width='stretch')
