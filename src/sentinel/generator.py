@@ -1,6 +1,9 @@
 """
-Realistic SAP ERP activity log generator.
-Produces normal and anomalous user sessions across modules (MM, FI, HR, SD, BASIS).
+Simulated SAP ERP activity log generator.
+
+All data is synthetic: it produces normal and anomalous user sessions across
+modules (MM, FI, HR, SD, BASIS). No real ERP logs are used. The same `seed`
+always yields the same DataFrame.
 """
 
 import numpy as np
@@ -30,95 +33,93 @@ ROLE_MODULES = {
 
 AMOUNT_MODULES = {'FI', 'MM'}
 
-RNG = np.random.default_rng(42)
-random.seed(42)
-
-
-def _normal_transactions(date: datetime, role: str) -> list[dict]:
+def _normal_transactions(date: datetime, role: str, rng: np.random.Generator,
+                         rand: random.Random) -> list[dict]:
     """Generate a typical workday session for a normal user."""
     is_weekend = date.weekday() >= 5
-    count = int(RNG.integers(0, 3) if is_weekend else RNG.integers(6, 22))
+    count = int(rng.integers(0, 3) if is_weekend else rng.integers(6, 22))
     modules = ROLE_MODULES[role]
     rows = []
     for _ in range(count):
-        module = random.choice(modules)
-        txn = random.choice(TRANSACTIONS[module])
-        hour = int(RNG.integers(8, 18))
-        ts = date.replace(hour=hour, minute=int(RNG.integers(0, 60)), second=0)
-        amount = float(RNG.uniform(100, 50_000)) if module in AMOUNT_MODULES and RNG.random() < 0.6 else None
+        module = rand.choice(modules)
+        txn = rand.choice(TRANSACTIONS[module])
+        hour = int(rng.integers(8, 18))
+        ts = date.replace(hour=hour, minute=int(rng.integers(0, 60)), second=0)
+        amount = float(rng.uniform(100, 50_000)) if module in AMOUNT_MODULES and rng.random() < 0.6 else None
         rows.append({
             'transaction_code': txn,
             'module': module,
             'timestamp': ts,
             'amount': amount,
-            'duration_sec': int(RNG.integers(10, 300)),
-            'success': RNG.random() > 0.04,
+            'duration_sec': int(rng.integers(10, 300)),
+            'success': rng.random() > 0.04,
         })
     return rows
 
 
-def _anomalous_transactions(date: datetime, role: str, anomaly_type: str) -> list[dict]:
+def _anomalous_transactions(date: datetime, role: str, anomaly_type: str,
+                            rng: np.random.Generator, rand: random.Random) -> list[dict]:
     """Generate anomalous sessions based on attack / fraud pattern."""
     modules = ROLE_MODULES[role]
     all_modules = list(TRANSACTIONS.keys())
     rows = []
 
     if anomaly_type == 'volume_spike':
-        count = int(RNG.integers(60, 150))
+        count = int(rng.integers(60, 150))
         for _ in range(count):
-            module = random.choice(modules)
-            txn = random.choice(TRANSACTIONS[module])
-            hour = int(RNG.integers(8, 18))
-            ts = date.replace(hour=hour, minute=int(RNG.integers(0, 60)), second=0)
-            amount = float(RNG.uniform(100, 50_000)) if module in AMOUNT_MODULES and RNG.random() < 0.6 else None
+            module = rand.choice(modules)
+            txn = rand.choice(TRANSACTIONS[module])
+            hour = int(rng.integers(8, 18))
+            ts = date.replace(hour=hour, minute=int(rng.integers(0, 60)), second=0)
+            amount = float(rng.uniform(100, 50_000)) if module in AMOUNT_MODULES and rng.random() < 0.6 else None
             rows.append({'transaction_code': txn, 'module': module, 'timestamp': ts,
-                         'amount': amount, 'duration_sec': int(RNG.integers(2, 20)),
-                         'success': RNG.random() > 0.1})
+                         'amount': amount, 'duration_sec': int(rng.integers(2, 20)),
+                         'success': rng.random() > 0.1})
 
     elif anomaly_type == 'off_hours':
-        count = int(RNG.integers(5, 20))
+        count = int(rng.integers(5, 20))
         for _ in range(count):
-            module = random.choice(modules)
-            txn = random.choice(TRANSACTIONS[module])
-            hour = int(RNG.choice([0, 1, 2, 3, 22, 23]))
-            ts = date.replace(hour=hour, minute=int(RNG.integers(0, 60)), second=0)
+            module = rand.choice(modules)
+            txn = rand.choice(TRANSACTIONS[module])
+            hour = int(rng.choice([0, 1, 2, 3, 22, 23]))
+            ts = date.replace(hour=hour, minute=int(rng.integers(0, 60)), second=0)
             rows.append({'transaction_code': txn, 'module': module, 'timestamp': ts,
-                         'amount': None, 'duration_sec': int(RNG.integers(10, 120)),
-                         'success': RNG.random() > 0.05})
+                         'amount': None, 'duration_sec': int(rng.integers(10, 120)),
+                         'success': rng.random() > 0.05})
 
     elif anomaly_type == 'cross_module':
-        count = int(RNG.integers(10, 30))
+        count = int(rng.integers(10, 30))
         for _ in range(count):
-            module = random.choice(all_modules)          # access any module
-            txn = random.choice(TRANSACTIONS[module])
-            hour = int(RNG.integers(8, 18))
-            ts = date.replace(hour=hour, minute=int(RNG.integers(0, 60)), second=0)
+            module = rand.choice(all_modules)          # access any module
+            txn = rand.choice(TRANSACTIONS[module])
+            hour = int(rng.integers(8, 18))
+            ts = date.replace(hour=hour, minute=int(rng.integers(0, 60)), second=0)
             rows.append({'transaction_code': txn, 'module': module, 'timestamp': ts,
-                         'amount': None, 'duration_sec': int(RNG.integers(5, 60)),
-                         'success': RNG.random() > 0.15})
+                         'amount': None, 'duration_sec': int(rng.integers(5, 60)),
+                         'success': rng.random() > 0.15})
 
     elif anomaly_type == 'high_value':
-        count = int(RNG.integers(3, 10))
+        count = int(rng.integers(3, 10))
         for _ in range(count):
-            module = random.choice(['FI', 'MM'])
-            txn = random.choice(TRANSACTIONS[module])
-            hour = int(RNG.integers(8, 18))
-            ts = date.replace(hour=hour, minute=int(RNG.integers(0, 60)), second=0)
-            amount = float(RNG.uniform(500_000, 10_000_000))
+            module = rand.choice(['FI', 'MM'])
+            txn = rand.choice(TRANSACTIONS[module])
+            hour = int(rng.integers(8, 18))
+            ts = date.replace(hour=hour, minute=int(rng.integers(0, 60)), second=0)
+            amount = float(rng.uniform(500_000, 10_000_000))
             rows.append({'transaction_code': txn, 'module': module, 'timestamp': ts,
-                         'amount': amount, 'duration_sec': int(RNG.integers(20, 200)),
+                         'amount': amount, 'duration_sec': int(rng.integers(20, 200)),
                          'success': True})
 
     elif anomaly_type == 'failed_burst':
-        count = int(RNG.integers(15, 40))
+        count = int(rng.integers(15, 40))
         for _ in range(count):
-            module = random.choice(all_modules)
-            txn = random.choice(TRANSACTIONS[module])
-            hour = int(RNG.integers(8, 18))
-            ts = date.replace(hour=hour, minute=int(RNG.integers(0, 60)), second=0)
+            module = rand.choice(all_modules)
+            txn = rand.choice(TRANSACTIONS[module])
+            hour = int(rng.integers(8, 18))
+            ts = date.replace(hour=hour, minute=int(rng.integers(0, 60)), second=0)
             rows.append({'transaction_code': txn, 'module': module, 'timestamp': ts,
-                         'amount': None, 'duration_sec': int(RNG.integers(1, 10)),
-                         'success': RNG.random() < 0.6})   # high failure rate
+                         'amount': None, 'duration_sec': int(rng.integers(1, 10)),
+                         'success': rng.random() < 0.6})   # high failure rate
 
     return rows
 
@@ -129,19 +130,22 @@ ANOMALY_TYPES = ['volume_spike', 'off_hours', 'cross_module', 'high_value', 'fai
 def generate_logs(n_users: int = 60, n_days: int = 90, anomaly_fraction: float = 0.15,
                   seed: int = 42) -> pd.DataFrame:
     """
-    Returns a DataFrame of ERP activity logs.
-    Column `is_anomalous` marks ground-truth anomalous users.
+    Returns a DataFrame of simulated ERP activity logs.
+
+    Ground-truth columns (never used as model input):
+      is_anomalous - the user was assigned an anomaly pattern
+      anomaly_type - that pattern ('none' for normal users)
     """
-    random.seed(seed)
-    np.random.seed(seed)
+    rng = np.random.default_rng(seed)
+    rand = random.Random(seed)
 
     roles = list(ROLE_MODULES.keys())
-    users = [{'user_id': f'USR{i:03d}', 'role': random.choice(roles)} for i in range(n_users)]
+    users = [{'user_id': f'USR{i:03d}', 'role': rand.choice(roles)} for i in range(n_users)]
 
     n_anomalous = max(1, int(n_users * anomaly_fraction))
-    anomalous_ids = set(random.sample(range(n_users), n_anomalous))
+    anomalous_ids = set(rand.sample(range(n_users), n_anomalous))
     # Assign a dominant anomaly type per anomalous user
-    user_anomaly_type = {i: random.choice(ANOMALY_TYPES) for i in anomalous_ids}
+    user_anomaly_type = {i: rand.choice(ANOMALY_TYPES) for i in anomalous_ids}
 
     start_date = datetime(2025, 1, 1)
     records = []
@@ -153,17 +157,18 @@ def generate_logs(n_users: int = 60, n_days: int = 90, anomaly_fraction: float =
             role = user['role']
             is_anom = idx in anomalous_ids
 
-            if is_anom and RNG.random() < 0.4:          # anomaly occurs ~40% of days
+            if is_anom and rng.random() < 0.4:          # anomaly occurs ~40% of days
                 atype = user_anomaly_type[idx]
-                txns = _anomalous_transactions(date, role, atype)
+                txns = _anomalous_transactions(date, role, atype, rng, rand)
             else:
-                txns = _normal_transactions(date, role)
+                txns = _normal_transactions(date, role, rng, rand)
 
             for t in txns:
                 records.append({
                     'user_id': uid,
                     'role': role,
                     'is_anomalous': is_anom,
+                    'anomaly_type': user_anomaly_type.get(idx, 'none'),
                     **t,
                 })
 

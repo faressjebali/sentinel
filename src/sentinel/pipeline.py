@@ -65,7 +65,8 @@ def run(
     # 4. LSTM autoencoder
     log('[4/5] Training LSTM autoencoder ...')
     lstm_scores = lstm_autoencoder.train(X_seq, u_ids, model_dir,
-                                         epochs=epochs, batch_size=batch_size)
+                                         epochs=epochs, batch_size=batch_size,
+                                         seed=seed)
 
     # 5. SoD + fusion
     log('[5/5] Checking SoD violations and computing risk scores ...')

@@ -26,11 +26,15 @@ def build_model(seq_len: int, n_features: int):
 
 
 def train(X: np.ndarray, user_ids: list[str], model_dir: Path,
-          epochs: int = 30, batch_size: int = 16) -> dict[str, float]:
+          epochs: int = 30, batch_size: int = 16, seed: int = 42) -> dict[str, float]:
     """
     Fit autoencoder on shape (n_users, seq_len, n_features).
     Returns dict user_id → reconstruction error score [0, 1].
+    `seed` fixes weight init and shuffling so scores are reproducible.
     """
+    from tensorflow import keras
+
+    keras.utils.set_random_seed(seed)
     _, seq_len, n_features = X.shape
     model = build_model(seq_len, n_features)
 
@@ -41,7 +45,7 @@ def train(X: np.ndarray, user_ids: list[str], model_dir: Path,
         validation_split=0.1,
         verbose=0,
         callbacks=[
-            __import__('tensorflow').keras.callbacks.EarlyStopping(
+            keras.callbacks.EarlyStopping(
                 patience=5, restore_best_weights=True
             )
         ],
