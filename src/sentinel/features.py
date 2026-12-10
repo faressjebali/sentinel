@@ -6,6 +6,8 @@ All features are numeric and suitable for both Isolation Forest and LSTM input.
 import numpy as np
 import pandas as pd
 
+from sentinel.generator import ROLE_MODULES
+
 
 def build_user_features(df: pd.DataFrame) -> pd.DataFrame:
     """
@@ -61,7 +63,6 @@ def build_user_features(df: pd.DataFrame) -> pd.DataFrame:
 
     # --- cross-module access (compared to assigned role) ---
     role_map = df.groupby('user_id')['role'].first()
-    from data_generator import ROLE_MODULES
     feats['cross_module_ratio'] = df.apply(
         lambda row: row['module'] not in ROLE_MODULES.get(row['role'], []), axis=1
     ).groupby(df['user_id']).mean()

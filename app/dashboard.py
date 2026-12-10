@@ -1,6 +1,6 @@
 """
-Sentinel — Streamlit Dashboard
-Launch: streamlit run app.py
+Sentinel - Streamlit dashboard.
+Launch from the repository root: streamlit run app/dashboard.py
 """
 
 import ast
@@ -11,7 +11,9 @@ import plotly.graph_objects as go
 import streamlit as st
 from pathlib import Path
 
-DATA_DIR   = Path(__file__).parent / 'data'
+from sentinel.sod import SOD_MATRIX, get_rule_details
+
+DATA_DIR   = Path(__file__).resolve().parent.parent / 'data'
 LOG_PATH   = DATA_DIR / 'erp_logs.csv'
 SCORE_PATH = DATA_DIR / 'user_risk_scores.csv'
 
@@ -86,14 +88,14 @@ with st.sidebar:
             default=sorted(risk_df['role'].dropna().unique()),
         )
         st.divider()
-        st.caption('Run `python pipeline.py` to refresh data.')
+        st.caption('Run `sentinel run` to refresh data.')
     else:
-        st.warning('No data found.\nRun `python pipeline.py` first.')
+        st.warning('No data found.\nRun `sentinel run` first.')
 
 # ── Guard ─────────────────────────────────────────────────────────────────────
 
 if risk_df is None:
-    st.error('Pipeline output not found. Run `python pipeline.py --force` to generate data.')
+    st.error('Pipeline output not found. Run `sentinel run --force` to generate data.')
     st.stop()
 
 filtered = risk_df[
@@ -332,7 +334,6 @@ with tab_drill:
 with tab_sod:
     st.header('Segregation of Duties Violations')
 
-    from sod_checker import get_rule_details, SOD_MATRIX
     rules_df = get_rule_details()
 
     st.subheader('SoD Matrix Reference')

@@ -7,7 +7,7 @@ import numpy as np
 import pandas as pd
 from pathlib import Path
 
-MODEL_PATH = Path(__file__).parent / 'models' / 'lstm_autoencoder.keras'
+MODEL_FILE = 'lstm_autoencoder.keras'
 
 
 def build_model(seq_len: int, n_features: int):
@@ -25,7 +25,7 @@ def build_model(seq_len: int, n_features: int):
     return model
 
 
-def train(X: np.ndarray, user_ids: list[str],
+def train(X: np.ndarray, user_ids: list[str], model_dir: Path,
           epochs: int = 30, batch_size: int = 16) -> dict[str, float]:
     """
     Fit autoencoder on shape (n_users, seq_len, n_features).
@@ -46,14 +46,16 @@ def train(X: np.ndarray, user_ids: list[str],
             )
         ],
     )
-    model.save(MODEL_PATH)
+    model_dir = Path(model_dir)
+    model_dir.mkdir(parents=True, exist_ok=True)
+    model.save(model_dir / MODEL_FILE)
     return _compute_scores(model, X, user_ids)
 
 
-def score(X: np.ndarray, user_ids: list[str]) -> dict[str, float]:
+def score(X: np.ndarray, user_ids: list[str], model_dir: Path) -> dict[str, float]:
     """Score using a saved model."""
     import tensorflow as tf
-    model = tf.keras.models.load_model(MODEL_PATH)
+    model = tf.keras.models.load_model(Path(model_dir) / MODEL_FILE)
     return _compute_scores(model, X, user_ids)
 
 

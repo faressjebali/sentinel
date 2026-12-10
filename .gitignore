@@ -1,9 +1,16 @@
+# Python
 __pycache__/
 *.py[cod]
 *.egg-info/
+build/
+dist/
+.venv/
+venv/
 .env
+.pytest_cache/
+.ruff_cache/
 
-# Generated data & model artifacts
+# Generated data & model artifacts (regenerate with `sentinel run`)
 data/
 models/
 
@@ -13,5 +20,8 @@ models/
 # Jupyter
 .ipynb_checkpoints/
 
-# OS
+# OS / editors
 .DS_Store
+Thumbs.db
+.vscode/
+.idea/

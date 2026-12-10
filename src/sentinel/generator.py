@@ -170,10 +170,3 @@ def generate_logs(n_users: int = 60, n_days: int = 90, anomaly_fraction: float =
     df = pd.DataFrame(records).sort_values('timestamp').reset_index(drop=True)
     return df
 
-
-if __name__ == '__main__':
-    df = generate_logs()
-    print(df.shape)
-    print(df.groupby('is_anomalous')['user_id'].nunique())
-    df.to_csv('data/erp_logs.csv', index=False)
-    print("Saved → data/erp_logs.csv")
