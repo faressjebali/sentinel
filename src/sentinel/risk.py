@@ -4,8 +4,6 @@ single 0-100 risk rating per user with a categorical risk label.
 """
 
 import pandas as pd
-import numpy as np
-
 
 WEIGHTS = {
     'if_score':   0.35,
@@ -56,8 +54,8 @@ def compute_risk(
                           'violated_descriptions', 'severity_max']], how='left')
     df['sod_score']    = df['sod_score'].fillna(0)
     df['n_violations'] = df['n_violations'].fillna(0).astype(int)
-    df['violated_rules']        = df['violated_rules'].apply(lambda x: x if isinstance(x, list) else [])
-    df['violated_descriptions'] = df['violated_descriptions'].apply(lambda x: x if isinstance(x, list) else [])
+    for col in ('violated_rules', 'violated_descriptions'):
+        df[col] = df[col].apply(lambda x: x if isinstance(x, list) else [])
     df['severity_max'] = df['severity_max'].fillna('None')
 
     df['risk_score'] = (

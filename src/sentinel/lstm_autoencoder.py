@@ -3,11 +3,11 @@ LSTM Autoencoder for temporal anomaly detection.
 Trains on daily behavioral sequences; high reconstruction error → anomaly.
 """
 
-import numpy as np
-import pandas as pd
 from pathlib import Path
 
-MODEL_PATH = Path(__file__).parent / 'models' / 'lstm_autoencoder.keras'
+import numpy as np
+
+MODEL_FILE = 'lstm_autoencoder.keras'
 
 
 def build_model(seq_len: int, n_features: int):
@@ -25,12 +25,16 @@ def build_model(seq_len: int, n_features: int):
     return model
 
 
-def train(X: np.ndarray, user_ids: list[str],
-          epochs: int = 30, batch_size: int = 16) -> dict[str, float]:
+def train(X: np.ndarray, user_ids: list[str], model_dir: Path,
+          epochs: int = 30, batch_size: int = 16, seed: int = 42) -> dict[str, float]:
     """
     Fit autoencoder on shape (n_users, seq_len, n_features).
     Returns dict user_id → reconstruction error score [0, 1].
+    `seed` fixes weight init and shuffling so scores are reproducible.
     """
+    from tensorflow import keras
+
+    keras.utils.set_random_seed(seed)
     _, seq_len, n_features = X.shape
     model = build_model(seq_len, n_features)
 
@@ -41,19 +45,21 @@ def train(X: np.ndarray, user_ids: list[str],
         validation_split=0.1,
         verbose=0,
         callbacks=[
-            __import__('tensorflow').keras.callbacks.EarlyStopping(
+            keras.callbacks.EarlyStopping(
                 patience=5, restore_best_weights=True
             )
         ],
     )
-    model.save(MODEL_PATH)
+    model_dir = Path(model_dir)
+    model_dir.mkdir(parents=True, exist_ok=True)
+    model.save(model_dir / MODEL_FILE)
     return _compute_scores(model, X, user_ids)
 
 
-def score(X: np.ndarray, user_ids: list[str]) -> dict[str, float]:
+def score(X: np.ndarray, user_ids: list[str], model_dir: Path) -> dict[str, float]:
     """Score using a saved model."""
     import tensorflow as tf
-    model = tf.keras.models.load_model(MODEL_PATH)
+    model = tf.keras.models.load_model(Path(model_dir) / MODEL_FILE)
     return _compute_scores(model, X, user_ids)
 
 
@@ -62,4 +68,4 @@ def _compute_scores(model, X: np.ndarray, user_ids: list[str]) -> dict[str, floa
     mse = np.mean((X - preds) ** 2, axis=(1, 2))
     mn, mx = mse.min(), mse.max()
     scores_01 = (mse - mn) / (mx - mn + 1e-9)
-    return dict(zip(user_ids, scores_01.tolist()))
+    return dict(zip(user_ids, scores_01.tolist(), strict=True))

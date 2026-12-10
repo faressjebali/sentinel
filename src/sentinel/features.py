@@ -6,6 +6,8 @@ All features are numeric and suitable for both Isolation Forest and LSTM input.
 import numpy as np
 import pandas as pd
 
+from sentinel.generator import ROLE_MODULES
+
 
 def build_user_features(df: pd.DataFrame) -> pd.DataFrame:
     """
@@ -15,7 +17,7 @@ def build_user_features(df: pd.DataFrame) -> pd.DataFrame:
     df = df.copy()
     df['timestamp'] = pd.to_datetime(df['timestamp'])
     df['hour'] = df['timestamp'].dt.hour
-    df['dow'] = df['timestamp'].dt.dayofweek          # 0=Monday
+    df['dow'] = df['timestamp'].dt.day_of_week          # 0=Monday
     df['date'] = df['timestamp'].dt.date
 
     groups = df.groupby('user_id')
@@ -60,8 +62,6 @@ def build_user_features(df: pd.DataFrame) -> pd.DataFrame:
     feats['avg_duration_sec'] = groups['duration_sec'].mean()
 
     # --- cross-module access (compared to assigned role) ---
-    role_map = df.groupby('user_id')['role'].first()
-    from data_generator import ROLE_MODULES
     feats['cross_module_ratio'] = df.apply(
         lambda row: row['module'] not in ROLE_MODULES.get(row['role'], []), axis=1
     ).groupby(df['user_id']).mean()
@@ -79,7 +79,7 @@ def build_daily_sequences(df: pd.DataFrame, seq_len: int = 30) -> tuple[np.ndarr
     df['timestamp'] = pd.to_datetime(df['timestamp'])
     df['date'] = df['timestamp'].dt.date
     df['hour'] = df['timestamp'].dt.hour
-    df['dow'] = df['timestamp'].dt.dayofweek
+    df['dow'] = df['timestamp'].dt.day_of_week
 
     daily_agg = df.groupby(['user_id', 'date']).agg(
         txn_count=('transaction_code', 'count'),

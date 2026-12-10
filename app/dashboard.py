@@ -1,17 +1,19 @@
 """
-Sentinel — Streamlit Dashboard
-Launch: streamlit run app.py
+Sentinel - Streamlit dashboard.
+Launch from the repository root: streamlit run app/dashboard.py
 """
 
 import ast
+from pathlib import Path
+
 import pandas as pd
-import numpy as np
 import plotly.express as px
 import plotly.graph_objects as go
 import streamlit as st
-from pathlib import Path
 
-DATA_DIR   = Path(__file__).parent / 'data'
+from sentinel.sod import SOD_MATRIX, get_rule_details
+
+DATA_DIR   = Path(__file__).resolve().parent.parent / 'data'
 LOG_PATH   = DATA_DIR / 'erp_logs.csv'
 SCORE_PATH = DATA_DIR / 'user_risk_scores.csv'
 
@@ -69,7 +71,6 @@ risk_df, logs_df = load_data()
 # ── Sidebar ───────────────────────────────────────────────────────────────────
 
 with st.sidebar:
-    st.image('https://upload.wikimedia.org/wikipedia/commons/5/59/SAP_2011_logo.svg', width=80)
     st.title('Sentinel')
     st.caption('ERP User Behavior Intelligence')
     st.divider()
@@ -86,14 +87,14 @@ with st.sidebar:
             default=sorted(risk_df['role'].dropna().unique()),
         )
         st.divider()
-        st.caption('Run `python pipeline.py` to refresh data.')
+        st.caption('Run `sentinel run` to refresh data.')
     else:
-        st.warning('No data found.\nRun `python pipeline.py` first.')
+        st.warning('No data found.\nRun `sentinel run` first.')
 
 # ── Guard ─────────────────────────────────────────────────────────────────────
 
 if risk_df is None:
-    st.error('Pipeline output not found. Run `python pipeline.py --force` to generate data.')
+    st.error('Pipeline output not found. Run `sentinel run --force` to generate data.')
     st.stop()
 
 filtered = risk_df[
@@ -137,14 +138,14 @@ with tab_overview:
             labels=counts.index,
             values=counts.values,
             hole=0.55,
-            marker_colors=[LABEL_COLOR[l] for l in counts.index],
+            marker_colors=[LABEL_COLOR[lbl] for lbl in counts.index],
             textinfo='label+percent',
         ))
         fig_donut.update_layout(
             showlegend=False, margin=dict(t=10, b=10, l=10, r=10), height=300,
             paper_bgcolor='rgba(0,0,0,0)', font_color='white',
         )
-        st.plotly_chart(fig_donut, use_container_width=True)
+        st.plotly_chart(fig_donut, width='stretch')
 
     with col_r:
         st.subheader('Score Components — All Users')
@@ -161,7 +162,7 @@ with tab_overview:
             paper_bgcolor='rgba(0,0,0,0)', plot_bgcolor='rgba(0,0,0,0)',
             font_color='white', yaxis_range=[0, 1],
         )
-        st.plotly_chart(fig_box, use_container_width=True)
+        st.plotly_chart(fig_box, width='stretch')
 
     st.subheader('Score Distribution by Risk Label')
     fig_strip = px.strip(
@@ -176,7 +177,7 @@ with tab_overview:
         paper_bgcolor='rgba(0,0,0,0)', plot_bgcolor='rgba(0,0,0,0)',
         font_color='white',
     )
-    st.plotly_chart(fig_strip, use_container_width=True)
+    st.plotly_chart(fig_strip, width='stretch')
 
 # ═══════════════════════════════════════════════════════════════════════════════
 # TAB 2 — RISK TABLE
@@ -205,20 +206,20 @@ with tab_table:
         return f'background-color: {color}22; color: {color}; font-weight: 600'
 
     def color_score(val):
-        if val >= 75: return 'color: #ef4444'
-        if val >= 55: return 'color: #f97316'
-        if val >= 35: return 'color: #f59e0b'
+        for threshold, color in ((75, '#ef4444'), (55, '#f97316'), (35, '#f59e0b')):
+            if val >= threshold:
+                return f'color: {color}'
         return 'color: #22c55e'
 
     styled = (
         display.style
-        .applymap(color_risk, subset=['Risk Level'])
-        .applymap(color_score, subset=['Risk Score'])
+        .map(color_risk, subset=['Risk Level'])
+        .map(color_score, subset=['Risk Score'])
         .format({'Risk Score': '{:.1f}', 'IF Score': '{:.3f}',
                  'LSTM Score': '{:.3f}', 'SoD Score': '{:.3f}'})
         .background_gradient(subset=['Risk Score'], cmap='RdYlGn_r', vmin=0, vmax=100)
     )
-    st.dataframe(styled, use_container_width=True, height=520)
+    st.dataframe(styled, width='stretch', height=520)
 
     csv = display.to_csv(index=False).encode()
     st.download_button('⬇ Export CSV', csv, 'risk_scores.csv', 'text/csv')
@@ -275,7 +276,7 @@ with tab_drill:
                 plot_bgcolor='rgba(0,0,0,0)', font_color='white',
                 legend_title='Module',
             )
-            st.plotly_chart(fig_time, use_container_width=True)
+            st.plotly_chart(fig_time, width='stretch')
 
         with col_b:
             st.subheader('Score Breakdown')
@@ -295,7 +296,7 @@ with tab_drill:
                 paper_bgcolor='rgba(0,0,0,0)', plot_bgcolor='rgba(0,0,0,0)',
                 font_color='white', margin=dict(l=0),
             )
-            st.plotly_chart(fig_radar, use_container_width=True)
+            st.plotly_chart(fig_radar, width='stretch')
 
         st.subheader('Hourly Activity Heatmap')
         ulogs['hour']  = ulogs['timestamp'].dt.hour
@@ -314,7 +315,7 @@ with tab_drill:
             plot_bgcolor='rgba(0,0,0,0)', font_color='white',
             xaxis_title='Hour of Day', yaxis_title='',
         )
-        st.plotly_chart(fig_heat, use_container_width=True)
+        st.plotly_chart(fig_heat, width='stretch')
 
         st.subheader('Recent Transactions')
         recent = ulogs.sort_values('timestamp', ascending=False).head(50)[[
@@ -323,7 +324,7 @@ with tab_drill:
         recent['amount'] = recent['amount'].apply(
             lambda x: f'${x:,.0f}' if pd.notna(x) else '—'
         )
-        st.dataframe(recent, use_container_width=True, height=280)
+        st.dataframe(recent, width='stretch', height=280)
 
 # ═══════════════════════════════════════════════════════════════════════════════
 # TAB 4 — SOD VIOLATIONS
@@ -332,7 +333,6 @@ with tab_drill:
 with tab_sod:
     st.header('Segregation of Duties Violations')
 
-    from sod_checker import get_rule_details, SOD_MATRIX
     rules_df = get_rule_details()
 
     st.subheader('SoD Matrix Reference')
@@ -343,8 +343,8 @@ with tab_sod:
         return f'color: {c}; font-weight: 600'
 
     st.dataframe(
-        rules_df.style.applymap(color_sev, subset=['severity']),
-        use_container_width=True, height=350,
+        rules_df.style.map(color_sev, subset=['severity']),
+        width='stretch', height=350,
     )
 
     st.divider()
@@ -380,8 +380,8 @@ with tab_sod:
                     )
                     c = sev_color.get(sev, '#94a3b8')
                     st.markdown(
-                        f'<span class="risk-badge" style="background:{c}22;color:{c}">⚠ {sev}</span> '
-                        f'{desc}',
+                        f'<span class="risk-badge" style="background:{c}22;color:{c}">'
+                        f'⚠ {sev}</span> {desc}',
                         unsafe_allow_html=True,
                     )
 
@@ -400,4 +400,4 @@ with tab_sod:
             plot_bgcolor='rgba(0,0,0,0)', font_color='white',
             showlegend=False, coloraxis_showscale=False,
         )
-        st.plotly_chart(fig_bar, use_container_width=True)
+        st.plotly_chart(fig_bar, width='stretch')
