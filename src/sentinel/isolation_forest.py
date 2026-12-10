@@ -3,13 +3,12 @@ Isolation Forest anomaly scorer.
 Fits on per-user behavioral features and returns a normalized anomaly score (0→1).
 """
 
-import joblib
-import numpy as np
-import pandas as pd
 from pathlib import Path
+
+import joblib
+import pandas as pd
 from sklearn.ensemble import IsolationForest
 from sklearn.preprocessing import MinMaxScaler
-
 
 MODEL_FILE = 'isolation_forest.pkl'
 SCALER_FILE = 'if_scaler.pkl'
@@ -41,7 +40,7 @@ def train(features: pd.DataFrame, model_dir: Path, contamination: float = 0.1) -
     joblib.dump(model, model_dir / MODEL_FILE)
     joblib.dump(scaler, model_dir / SCALER_FILE)
 
-    return dict(zip(features.index, scores_01.tolist()))
+    return dict(zip(features.index, scores_01.tolist(), strict=True))
 
 
 def score(features: pd.DataFrame, model_dir: Path) -> dict[str, float]:
@@ -51,4 +50,4 @@ def score(features: pd.DataFrame, model_dir: Path) -> dict[str, float]:
     X = scaler.transform(features.values)
     raw = model.decision_function(X)
     scores_01 = 1 - MinMaxScaler().fit_transform(raw.reshape(-1, 1)).flatten()
-    return dict(zip(features.index, scores_01.tolist()))
+    return dict(zip(features.index, scores_01.tolist(), strict=True))

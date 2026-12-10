@@ -4,8 +4,9 @@ Each rule defines a pair of transaction codes that must NOT be executed by the s
 This is standard practice in ERP audit (SAP GRC, SAP Access Control).
 """
 
-import pandas as pd
 from dataclasses import dataclass
+
+import pandas as pd
 
 
 @dataclass

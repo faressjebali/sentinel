@@ -3,9 +3,9 @@ LSTM Autoencoder for temporal anomaly detection.
 Trains on daily behavioral sequences; high reconstruction error → anomaly.
 """
 
-import numpy as np
-import pandas as pd
 from pathlib import Path
+
+import numpy as np
 
 MODEL_FILE = 'lstm_autoencoder.keras'
 
@@ -68,4 +68,4 @@ def _compute_scores(model, X: np.ndarray, user_ids: list[str]) -> dict[str, floa
     mse = np.mean((X - preds) ** 2, axis=(1, 2))
     mn, mx = mse.min(), mse.max()
     scores_01 = (mse - mn) / (mx - mn + 1e-9)
-    return dict(zip(user_ids, scores_01.tolist()))
+    return dict(zip(user_ids, scores_01.tolist(), strict=True))

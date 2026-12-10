@@ -6,10 +6,11 @@ modules (MM, FI, HR, SD, BASIS). No real ERP logs are used. The same `seed`
 always yields the same DataFrame.
 """
 
+import random
+from datetime import datetime, timedelta
+
 import numpy as np
 import pandas as pd
-from datetime import datetime, timedelta
-import random
 
 TRANSACTIONS = {
     'MM': ['ME21N', 'ME22N', 'ME23N', 'MIGO', 'ME51N', 'ME52N', 'ME57', 'MRKO', 'ML81N'],
@@ -45,7 +46,8 @@ def _normal_transactions(date: datetime, role: str, rng: np.random.Generator,
         txn = rand.choice(TRANSACTIONS[module])
         hour = int(rng.integers(8, 18))
         ts = date.replace(hour=hour, minute=int(rng.integers(0, 60)), second=0)
-        amount = float(rng.uniform(100, 50_000)) if module in AMOUNT_MODULES and rng.random() < 0.6 else None
+        has_amount = module in AMOUNT_MODULES and rng.random() < 0.6
+        amount = float(rng.uniform(100, 50_000)) if has_amount else None
         rows.append({
             'transaction_code': txn,
             'module': module,
@@ -71,7 +73,8 @@ def _anomalous_transactions(date: datetime, role: str, anomaly_type: str,
             txn = rand.choice(TRANSACTIONS[module])
             hour = int(rng.integers(8, 18))
             ts = date.replace(hour=hour, minute=int(rng.integers(0, 60)), second=0)
-            amount = float(rng.uniform(100, 50_000)) if module in AMOUNT_MODULES and rng.random() < 0.6 else None
+            has_amount = module in AMOUNT_MODULES and rng.random() < 0.6
+            amount = float(rng.uniform(100, 50_000)) if has_amount else None
             rows.append({'transaction_code': txn, 'module': module, 'timestamp': ts,
                          'amount': amount, 'duration_sec': int(rng.integers(2, 20)),
                          'success': rng.random() > 0.1})

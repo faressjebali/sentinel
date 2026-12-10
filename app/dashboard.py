@@ -4,12 +4,12 @@ Launch from the repository root: streamlit run app/dashboard.py
 """
 
 import ast
+from pathlib import Path
+
 import pandas as pd
-import numpy as np
 import plotly.express as px
 import plotly.graph_objects as go
 import streamlit as st
-from pathlib import Path
 
 from sentinel.sod import SOD_MATRIX, get_rule_details
 
@@ -138,7 +138,7 @@ with tab_overview:
             labels=counts.index,
             values=counts.values,
             hole=0.55,
-            marker_colors=[LABEL_COLOR[l] for l in counts.index],
+            marker_colors=[LABEL_COLOR[lbl] for lbl in counts.index],
             textinfo='label+percent',
         ))
         fig_donut.update_layout(
@@ -206,9 +206,9 @@ with tab_table:
         return f'background-color: {color}22; color: {color}; font-weight: 600'
 
     def color_score(val):
-        if val >= 75: return 'color: #ef4444'
-        if val >= 55: return 'color: #f97316'
-        if val >= 35: return 'color: #f59e0b'
+        for threshold, color in ((75, '#ef4444'), (55, '#f97316'), (35, '#f59e0b')):
+            if val >= threshold:
+                return f'color: {color}'
         return 'color: #22c55e'
 
     styled = (
@@ -380,8 +380,8 @@ with tab_sod:
                     )
                     c = sev_color.get(sev, '#94a3b8')
                     st.markdown(
-                        f'<span class="risk-badge" style="background:{c}22;color:{c}">⚠ {sev}</span> '
-                        f'{desc}',
+                        f'<span class="risk-badge" style="background:{c}22;color:{c}">'
+                        f'⚠ {sev}</span> {desc}',
                         unsafe_allow_html=True,
                     )
 
