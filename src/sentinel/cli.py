@@ -19,6 +19,9 @@ def main(argv: list[str] | None = None) -> None:
     p_run.add_argument('--days', type=int, default=90)
     p_run.add_argument('--epochs', type=int, default=40)
 
+    p_eval = sub.add_parser('evaluate', help='print metrics against simulated ground truth')
+    p_eval.add_argument('--data-dir', type=Path, default=Path('data'))
+
     args = parser.parse_args(argv)
 
     if args.command == 'run':
@@ -26,6 +29,10 @@ def main(argv: list[str] | None = None) -> None:
 
         run(data_dir=args.data_dir, model_dir=args.model_dir, force=args.force,
             seed=args.seed, n_users=args.users, n_days=args.days, epochs=args.epochs)
+    elif args.command == 'evaluate':
+        from sentinel.evaluate import main as evaluate
+
+        evaluate(args.data_dir)
 
 
 if __name__ == '__main__':
